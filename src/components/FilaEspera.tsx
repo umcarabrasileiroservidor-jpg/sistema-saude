@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import InputMask from 'react-input-mask'; // Importa InputMask
+import InputMask from './MaskedInput';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input'; // Importa Input

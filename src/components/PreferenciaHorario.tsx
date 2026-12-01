@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import InputMask from 'react-input-mask'; // Importa InputMask
+import InputMask from './MaskedInput';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input'; // Importa Input
@@ -321,9 +321,9 @@ export default function PreferenciaHorario() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[40%]">Paciente</TableHead> {/* Largura definida */}
-                  <TableHead className="w-[40%]">Data e Hora Preferida</TableHead> {/* Largura definida */}
-                  <TableHead className="text-right w-[20%]">Ações</TableHead> {/* Largura definida */}
+                  <TableHead className="w-[40%]">Paciente</TableHead>
+                  <TableHead className="w-[40%]">Data e Hora Preferida</TableHead>
+                  <TableHead className="text-right w-[20%]">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -349,7 +349,7 @@ export default function PreferenciaHorario() {
                     .map((preferencia) => {
                        const { date, time } = formatDisplayDateTime(preferencia.data_hora_preferida);
                        return (
-                          <TableRow key={preferencia.id_preferencia} className="hover:bg-muted/50 transition-colors"> {/* Efeito hover */}
+                          <TableRow key={preferencia.id_preferencia} className="hover:bg-muted/50 transition-colors">
                             <TableCell>
                                 <div className="flex items-center gap-3">
                                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 flex-shrink-0">

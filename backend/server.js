@@ -1,9 +1,10 @@
 /*
-* Este é um backend Node.js/Express 100% COMPLETO.
-*
-* CORREÇÃO: Rotas de Dashboard e Relatórios (Atend. Semana, No-Show)
-* agora usam consultas SQL reais ao invés de dados simulados.
-*/
+ * Sistema de Gestão de Saúde — API REST (Node.js + Express + MySQL)
+ *
+ * Autenticação JWT com controle de acesso por papel
+ * (Administrador, Profissional, Recepcionista).
+ * Configuração via variáveis de ambiente: veja backend/.env.example.
+ */
 
 // --- Dependências ---
 require('dotenv').config();
@@ -15,8 +16,12 @@ const jwt = require('jsonwebtoken');
 
 // --- Configuração ---
 const app = express();
-const port = 4000;
-const JWT_SECRET = process.env.JWT_SECRET || 'seu-segredo-super-secreto-aqui'; 
+const crypto = require('crypto');
+// Sem JWT_SECRET definido, gera um segredo aleatório (os logins expiram ao reiniciar o servidor).
+const JWT_SECRET = process.env.JWT_SECRET || (() => {
+  console.warn('⚠️  JWT_SECRET não definido: usando um segredo temporário. Defina-o no .env.');
+  return crypto.randomBytes(48).toString('hex');
+})();
 const saltRounds = 10;
 
 app.use(cors());
@@ -28,8 +33,12 @@ const DB_CONFIG = {
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-  port: process.env.DB_PORT || 4000,
-  ssl: {
+  port: Number(process.env.DB_PORT) || 4000, // TiDB Cloud usa 4000; MySQL local normalmente 3306
+  // DATETIME é sempre tratado como UTC, independente do fuso do servidor.
+  // Assim os horários aparecem iguais rodando local ou em produção.
+  timezone: 'Z',
+  // SSL obrigatório em bancos na nuvem (ex.: TiDB). Para MySQL local, use DB_SSL=false.
+  ssl: process.env.DB_SSL === 'false' ? undefined : {
       minVersion: 'TLSv1.2',
       rejectUnauthorized: true
   },
@@ -38,6 +47,8 @@ const DB_CONFIG = {
   queueLimit: 0,
 };
 const db = mysql.createPool(DB_CONFIG);
+// Sessão do banco em UTC (igual ao TiDB em produção): NOW()/CURRENT_TIMESTAMP ficam consistentes em qualquer ambiente.
+db.pool.on('connection', (conn) => conn.query("SET time_zone = '+00:00'"));
 // --- Helpers ---
 const sendError = (res, err, message = 'Erro interno do servidor') => {
     console.error(err);
@@ -166,10 +177,11 @@ app.put('/api/pacientes/:id', authMiddleware, authorizeRoles('Administrador', 'R
         const { nome_completo, data_nascimento, sexo, telefone, email, convenio, status } = req.body; 
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('O formato do e-mail fornecido é inválido.');
 
-        await db.query(
+        const [upd] = await db.query(
             'UPDATE paciente SET nome_completo=?, data_nascimento=?, sexo=?, telefone=?, email=?, convenio=?, status=? WHERE id_paciente=?',
             [nome_completo, data_nascimento || null, sexo || null, telefone || null, email || null, convenio || null, status || 'Ativo', id]
         );
+        if (upd.affectedRows === 0) return res.status(404).json({ success: false, error: 'Registro não encontrado' });
         res.json({ success: true, message: 'Paciente atualizado' });
     } catch (err) { sendError(res, err); }
 });
@@ -264,10 +276,11 @@ app.put('/api/profissionais/:id', authMiddleware, authorizeRoles('Administrador'
         const { nome_completo, especialidade, email, telefone, status } = req.body; // CPF removido
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('O formato do e-mail fornecido é inválido.');
 
-        await db.query(
+        const [upd] = await db.query(
             'UPDATE profissional SET nome_completo=?, especialidade=?, email=?, telefone=?, status=? WHERE id_profissional=?',
             [nome_completo, especialidade, email || null, telefone || null, status || 'Ativo', id]
         );
+        if (upd.affectedRows === 0) return res.status(404).json({ success: false, error: 'Registro não encontrado' });
         res.json({ success: true, message: 'Profissional atualizado' });
     } catch (err) { sendError(res, err); }
 });
@@ -314,15 +327,17 @@ app.put('/api/usuarios/:id', authMiddleware, authorizeRoles('Administrador'), as
 
         if (senha && senha.trim() !== '') {
             const hashedPassword = await bcrypt.hash(senha, saltRounds);
-            await db.query(
+            const [upd] = await db.query(
                 'UPDATE usuario SET nome_usuario=?, senha=?, papel=?, id_profissional=? WHERE id_usuario=?',
                 [nome_usuario, hashedPassword, papel, id_profissional || null, id]
             );
+            if (upd.affectedRows === 0) return res.status(404).json({ success: false, error: 'Registro não encontrado' });
         } else {
-            await db.query(
+            const [upd] = await db.query(
                 'UPDATE usuario SET nome_usuario=?, papel=?, id_profissional=? WHERE id_usuario=?',
                 [nome_usuario, papel, id_profissional || null, id]
             );
+            if (upd.affectedRows === 0) return res.status(404).json({ success: false, error: 'Registro não encontrado' });
         }
         res.json({ success: true, message: 'Usuário atualizado' });
     } catch (err) {
@@ -370,10 +385,11 @@ app.put('/api/agendamentos/:id', authMiddleware, authorizeRoles('Administrador',
     try {
         const id = req.params.id;
         const { id_paciente, id_profissional, data_hora, status } = req.body;
-        await db.query(
+        const [upd] = await db.query(
             'UPDATE agendamento SET id_paciente=?, id_profissional=?, data_hora=?, status=? WHERE id_agendamento=?',
             [id_paciente, id_profissional, data_hora, status, id]
         );
+        if (upd.affectedRows === 0) return res.status(404).json({ success: false, error: 'Registro não encontrado' });
         res.json({ success: true, message: 'Agendamento atualizado' });
     } catch (err) { sendError(res, err); }
 });
@@ -415,10 +431,11 @@ app.put('/api/atendimentos/:id', authMiddleware, authorizeRoles('Administrador',
     try {
         const id = req.params.id;
         const { id_paciente, id_profissional, tipo_atendimento, data_atendimento, status, observacoes } = req.body;
-        await db.query(
+        const [upd] = await db.query(
             'UPDATE atendimento SET id_paciente=?, id_profissional=?, tipo_atendimento=?, data_atendimento=?, status=?, observacoes=? WHERE id_atendimento=?',
             [id_paciente, id_profissional, tipo_atendimento, data_atendimento, status, observacoes, id]
         );
+        if (upd.affectedRows === 0) return res.status(404).json({ success: false, error: 'Registro não encontrado' });
         res.json({ success: true, message: 'Atendimento atualizado' });
     } catch (err) { sendError(res, err); }
 });
@@ -460,10 +477,11 @@ app.put('/api/evolucao_medica/:id', authMiddleware, authorizeRoles('Administrado
     try {
         const id = req.params.id;
         const { id_paciente, id_profissional, id_atendimento, observacoes } = req.body;
-        await db.query(
+        const [upd] = await db.query(
             'UPDATE evolucao_medica SET id_paciente=?, id_profissional=?, id_atendimento=?, observacoes=? WHERE id_evolucao=?',
             [id_paciente, id_profissional, id_atendimento, observacoes, id]
         );
+        if (upd.affectedRows === 0) return res.status(404).json({ success: false, error: 'Registro não encontrado' });
         res.json({ success: true, message: 'Evolução atualizada' });
     } catch (err) { sendError(res, err); }
 });
@@ -505,7 +523,8 @@ app.put('/api/fila_espera/:id', authMiddleware, authorizeRoles('Administrador', 
     try {
         const id = req.params.id;
         const { status } = req.body;
-        await db.query('UPDATE fila_espera SET status=? WHERE id_fila=?', [status, id]);
+        const [upd] = await db.query('UPDATE fila_espera SET status=? WHERE id_fila=?', [status, id]);
+        if (upd.affectedRows === 0) return res.status(404).json({ success: false, error: 'Registro não encontrado' });
         res.json({ success: true, message: 'Status da fila atualizado' });
     } catch (err) { sendError(res, err); }
 });
@@ -546,10 +565,11 @@ app.put('/api/preferencia_horario/:id', authMiddleware, authorizeRoles('Administ
     try {
         const id = req.params.id;
         const { id_paciente, data_hora_preferida } = req.body;
-        await db.query(
+        const [upd] = await db.query(
             'UPDATE preferencia_horario SET id_paciente=?, data_hora_preferida=? WHERE id_preferencia=?',
             [id_paciente, data_hora_preferida, id]
         );
+        if (upd.affectedRows === 0) return res.status(404).json({ success: false, error: 'Registro não encontrado' });
         res.json({ success: true, message: 'Preferência atualizada' });
     } catch (err) { sendError(res, err); }
 });
