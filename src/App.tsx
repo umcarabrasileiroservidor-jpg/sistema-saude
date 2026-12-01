@@ -1,28 +1,30 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Login from './components/Login';
-import Dashboard from './components/Dashboard';
-import Pacientes from './components/Pacientes';
-import Profissionais from './components/Profissionais';
-import Usuarios from './components/Usuarios';
-import Agendamentos from './components/Agendamentos';
-import Atendimentos from './components/Atendimentos';
-import EvolucaoMedica from './components/EvolucaoMedica';
-import FilaEspera from './components/FilaEspera';
-import PreferenciaHorario from './components/PreferenciaHorario';
-import UnidadesSaude from './components/UnidadesSaude';
-import InstrucoesPos from './components/InstrucoesPos';
-import MateriaisTreinamento from './components/MateriaisTreinamento';
-import Relatorios from './components/Relatorios';
-import Logs from './components/Logs';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 
+// Telas carregadas sob demanda (cada uma vira um arquivo separado no build)
+const Dashboard = lazy(() => import('./components/Dashboard'));
+const Pacientes = lazy(() => import('./components/Pacientes'));
+const Profissionais = lazy(() => import('./components/Profissionais'));
+const Usuarios = lazy(() => import('./components/Usuarios'));
+const Agendamentos = lazy(() => import('./components/Agendamentos'));
+const Atendimentos = lazy(() => import('./components/Atendimentos'));
+const EvolucaoMedica = lazy(() => import('./components/EvolucaoMedica'));
+const FilaEspera = lazy(() => import('./components/FilaEspera'));
+const PreferenciaHorario = lazy(() => import('./components/PreferenciaHorario'));
+const UnidadesSaude = lazy(() => import('./components/UnidadesSaude'));
+const InstrucoesPos = lazy(() => import('./components/InstrucoesPos'));
+const MateriaisTreinamento = lazy(() => import('./components/MateriaisTreinamento'));
+const Relatorios = lazy(() => import('./components/Relatorios'));
+const Logs = lazy(() => import('./components/Logs'));
+
 // Telas de Impressão e Ficha
-import ImpressaoEvolucao from './components/ImpressaoEvolucao';
-import ImpressaoInstrucao from './components/ImpressaoInstrucao';
-import FichaPaciente from './components/FichaPaciente'; // NOVO
-import ImpressaoAtestado from './components/ImpressaoAtestado'; // NOVO
+const ImpressaoEvolucao = lazy(() => import('./components/ImpressaoEvolucao'));
+const ImpressaoInstrucao = lazy(() => import('./components/ImpressaoInstrucao'));
+const FichaPaciente = lazy(() => import('./components/FichaPaciente'));
+const ImpressaoAtestado = lazy(() => import('./components/ImpressaoAtestado'));
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -61,6 +63,7 @@ export default function App() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <Topbar currentUser={currentUser} onLogout={handleLogout} />
         <main className="flex-1 overflow-y-auto p-6">
+          <Suspense fallback={<div className="p-6 text-sm text-slate-500">Carregando...</div>}>
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<Dashboard currentUser={currentUser} />} />
@@ -87,6 +90,7 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
+          </Suspense>
         </main>
       </div>
     </div>

@@ -52,20 +52,15 @@
     build: {
       target: 'esnext',
       outDir: 'build',
-      // O maior pacote é o do jsPDF (~700 kB), carregado apenas quando o usuário gera um relatório em PDF
-      chunkSizeWarningLimit: 750,
-      // Separa bibliotecas grandes em arquivos próprios (carregamento mais leve e cache melhor)
+      // O maior pacote é o do PDF (jsPDF + html2canvas, ~820 kB), carregado apenas quando o usuário gera um relatório
+      chunkSizeWarningLimit: 850,
+      // Separa apenas bibliotecas grandes que NÃO dependem do React (evita dependência circular entre pacotes)
       rollupOptions: {
         output: {
           manualChunks(id: string) {
-            if (!id.includes('node_modules')) return;
-            if (/recharts|d3-|victory/.test(id)) return 'graficos';
-            if (/leaflet/.test(id)) return 'mapa';
-            if (/html5-qrcode/.test(id)) return 'qrcode';
-            if (/jspdf|html2canvas|canvg|dompurify|fflate/.test(id)) return 'pdf';
-            if (/@radix-ui|cmdk|vaul|sonner|embla/.test(id)) return 'ui';
-            if (/react-dom|react\/|scheduler/.test(id)) return 'react';
-            return 'vendor';
+            if (/node_modules[\/]leaflet[\/]/.test(id)) return 'mapa';
+            if (/node_modules[\/]html5-qrcode[\/]/.test(id)) return 'qrcode';
+            if (/node_modules[\/](jspdf|jspdf-autotable|html2canvas|canvg|dompurify|fflate)[\/]/.test(id)) return 'pdf';
           },
         },
       },
