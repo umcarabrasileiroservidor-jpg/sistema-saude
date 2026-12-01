@@ -3,9 +3,10 @@ SET NAMES utf8mb4;
 -- DADOS DE DEMONSTRAÇÃO (opcional)
 -- Rode DEPOIS do script_inicial.sql, apenas em ambiente local/demo.
 -- Logins criados (senha de todos: senha123):
---   admin        -> Administrador
---   roberto.med  -> Profissional
---   carla.rec    -> Recepcionista
+--   demo.admin     -> Administrador
+--   demo.medico    -> Profissional
+--   demo.recepcao  -> Recepcionista
+-- Contas "demo.*" não podem excluir registros nem alterar usuários (modo demonstração).
 -- Troque as senhas antes de usar em produção.
 -- ============================================================
 
@@ -20,9 +21,9 @@ INSERT INTO profissional (nome_completo, cpf, especialidade, email, telefone, st
 INSERT INTO profissional_unidade (id_profissional, id_unidade) VALUES (1, 1), (2, 1), (2, 2);
 
 INSERT INTO usuario (nome_usuario, senha, papel, id_profissional) VALUES
-  ('admin',       '$2b$10$m096xlOpZZ9h8PWVm3rjr.z7dIyHCrnI/Xek3Ud7NBcb1ijaDkTye', 'Administrador', NULL),
-  ('roberto.med', '$2b$10$m096xlOpZZ9h8PWVm3rjr.z7dIyHCrnI/Xek3Ud7NBcb1ijaDkTye', 'Profissional',  1),
-  ('carla.rec',   '$2b$10$m096xlOpZZ9h8PWVm3rjr.z7dIyHCrnI/Xek3Ud7NBcb1ijaDkTye', 'Recepcionista', NULL);
+  ('demo.admin',    '$2b$10$m096xlOpZZ9h8PWVm3rjr.z7dIyHCrnI/Xek3Ud7NBcb1ijaDkTye', 'Administrador', NULL),
+  ('demo.medico',   '$2b$10$m096xlOpZZ9h8PWVm3rjr.z7dIyHCrnI/Xek3Ud7NBcb1ijaDkTye', 'Profissional',  1),
+  ('demo.recepcao', '$2b$10$m096xlOpZZ9h8PWVm3rjr.z7dIyHCrnI/Xek3Ud7NBcb1ijaDkTye', 'Recepcionista', NULL);
 
 INSERT INTO paciente (nome_completo, cpf, data_nascimento, sexo, telefone, email, convenio, status) VALUES
   ('Maria Souza',     '456.123.789-55', '1985-03-12', 'Feminino',  '(81)98888-0001', 'maria@exemplo.com',  'SUS',      'Ativo'),

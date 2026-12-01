@@ -73,11 +73,13 @@ Criados pelo `seed_demo.sql` — senha de todos: `senha123`
 
 | Usuário | Papel |
 |---|---|
-| `admin` | Administrador |
-| `roberto.med` | Profissional |
-| `carla.rec` | Recepcionista |
+| `demo.admin` | Administrador |
+| `demo.medico` | Profissional |
+| `demo.recepcao` | Recepcionista |
 
-> Em produção, troque essas senhas (use `npm run hash -- <nova-senha>` no backend para gerar o hash).
+> 🔒 **Modo demonstração:** as contas de demo podem navegar e cadastrar, mas não conseguem excluir registros nem alterar usuários/senhas — assim a demo pública não pode ser apagada.
+
+> Para ter um administrador real (sem bloqueios), gere o hash da senha com `npm run hash -- <senha>` na pasta `backend` e insira o usuário na tabela `usuario` com um nome que não comece com `demo.`.
 
 ## ☁️ Deploy
 

@@ -96,6 +96,13 @@ const authMiddleware = (req, res, next) => {
             return res.status(403).json({ success: false, error: 'Token inválido' });
         }
         req.user = user;
+        // Contas de demonstração (usuário "demo.*") podem navegar e cadastrar,
+        // mas não podem excluir registros nem alterar usuários/senhas.
+        const ehDemo = String(user.nome_usuario || '').startsWith('demo.');
+        const alteraUsuarios = req.originalUrl.startsWith('/api/usuarios') && req.method !== 'GET';
+        if (ehDemo && (req.method === 'DELETE' || alteraUsuarios)) {
+            return res.status(403).json({ success: false, error: 'Ação desabilitada na conta de demonstração' });
+        }
         next();
     });
 };
