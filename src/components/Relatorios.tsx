@@ -8,8 +8,7 @@ import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Cart
 import { Calendar, Download, AlertCircle, BarChart2, PieChart as PieIcon, LineChart as LineIcon, Printer } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 // 1. Importar bibliotecas de PDF
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+// jsPDF é carregado só ao gerar o relatório (import dinâmico abaixo)
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
@@ -76,7 +75,8 @@ export default function Relatorios() {
   const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
   // 2. FUNÇÃO DE GERAR PDF (SUBSTITUÍDA)
-  const handleGerarRelatorio = () => {
+  const handleGerarRelatorio = async () => {
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
     if (isLoading) {
       alert("Por favor, aguarde o carregamento dos dados antes de gerar o relatório.");
       return;
